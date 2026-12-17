@@ -143,6 +143,21 @@ public class EmployeeService implements EmployeeApi {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<EmployeeView> findByEmail(String email) {
+        if (email == null || email.isBlank()) {
+            return Optional.empty();
+        }
+        return employees.findByEmailIgnoreCase(email.trim()).map(EmployeeService::toView);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<UUID> findEmployeeIdByEmail(String email) {
+        return findByEmail(email).map(view -> view.id().value());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public boolean isActiveEmployee(EmployeeId id) {
         return employees.findById(id.value()).map(Employee::isActive).orElse(false);
     }

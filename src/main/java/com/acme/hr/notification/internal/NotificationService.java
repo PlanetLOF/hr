@@ -3,6 +3,7 @@ package com.acme.hr.notification.internal;
 import com.acme.hr.notification.domain.Notification;
 import com.acme.hr.notification.persistence.NotificationRepository;
 import com.acme.hr.shared.error.NotFoundException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,9 +34,14 @@ public class NotificationService {
     }
 
     public Notification markRead(UUID notificationId) {
-        Notification notification = notifications.findById(notificationId)
-                .orElseThrow(() -> NotFoundException.of("Notification", notificationId));
+        Notification notification = get(notificationId);
         notification.markRead(Instant.now());
         return notification;
+    }
+
+    @Transactional(readOnly = true)
+    public Notification get(UUID notificationId) {
+        return notifications.findById(notificationId)
+                .orElseThrow(() -> NotFoundException.of("Notification", notificationId));
     }
 }
