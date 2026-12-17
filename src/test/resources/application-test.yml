@@ -1,0 +1,7 @@
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5433/hr_test}
+    username: ${TEST_DB_USER:root}
+    password: ${TEST_DB_PASSWORD:admin}
+  flyway:
+    out-of-order: true
