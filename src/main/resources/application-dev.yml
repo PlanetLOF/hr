@@ -1,0 +1,5 @@
+# Development overrides. Module version blocks mean a newly added module
+# migration can be numerically older than an already applied platform one.
+spring:
+  flyway:
+    out-of-order: true
