@@ -1,0 +1,94 @@
+package com.acme.hr.attendance.web;
+
+import com.acme.hr.attendance.internal.AbsenceService;
+import com.acme.hr.attendance.internal.ClockEventService;
+import com.acme.hr.attendance.internal.HolidayService;
+import com.acme.hr.attendance.internal.WorkScheduleService;
+import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/v1/attendance")
+@Validated
+public class AttendanceController {
+
+    private final HolidayService holidayService;
+    private final ClockEventService clockEventService;
+    private final WorkScheduleService workScheduleService;
+    private final AbsenceService absenceService;
+
+    public AttendanceController(HolidayService holidayService, ClockEventService clockEventService,
+                                WorkScheduleService workScheduleService, AbsenceService absenceService) {
+        this.holidayService = holidayService;
+        this.clockEventService = clockEventService;
+        this.workScheduleService = workScheduleService;
+        this.absenceService = absenceService;
+    }
+
+    @PostMapping("/holidays")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('HR_ADMIN')")
+    public AttendanceViews.HolidayView createHoliday(
+            @Valid @RequestBody AttendanceRequests.CreateHoliday request) {
+        return AttendanceViews.HolidayView.from(holidayService.create(
+                request.holidayDate(), request.name(), request.locationId()));
+    }
+
+    @GetMapping("/holidays")
+    public List<AttendanceViews.HolidayView> holidays(@RequestParam int year) {
+        return holidayService.inYear(year).stream().map(AttendanceViews.HolidayView::from).toList();
+    }
+
+    @PostMapping("/clock-events")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AttendanceViews.ClockEventView clock(
+            @Valid @RequestBody AttendanceRequests.RecordClockEvent request) {
+        return AttendanceViews.ClockEventView.from(clockEventService.record(
+                request.employeeId(), request.eventType(), request.occurredAt(), request.note()));
+    }
+
+    @GetMapping("/clock-events")
+    public List<AttendanceViews.ClockEventView> clockEvents(
+            @RequestParam UUID employeeId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return clockEventService.list(employeeId, from, to).stream()
+                .map(AttendanceViews.ClockEventView::from).toList();
+    }
+
+    @PutMapping("/schedules")
+    @PreAuthorize("hasRole('HR_ADMIN')")
+    public AttendanceViews.WorkScheduleView setSchedule(
+            @Valid @RequestBody AttendanceRequests.SetSchedule request) {
+        return AttendanceViews.WorkScheduleView.from(workScheduleService.set(
+                request.employeeId(), request.dailyMinutes(), request.effectiveFrom()));
+    }
+
+    @GetMapping("/schedules/{employeeId}")
+    public List<AttendanceViews.WorkScheduleView> schedules(@PathVariable UUID employeeId) {
+        return workScheduleService.history(employeeId).stream()
+                .map(AttendanceViews.WorkScheduleView::from).toList();
+    }
+
+    @GetMapping("/absences")
+    public List<AttendanceViews.AbsenceView> absences(@RequestParam UUID employeeId) {
+        return absenceService.forEmployee(employeeId).stream()
+                .map(AttendanceViews.AbsenceView::from).toList();
+    }
+}
