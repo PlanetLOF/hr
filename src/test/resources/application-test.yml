@@ -5,3 +5,9 @@ spring:
     password: ${TEST_DB_PASSWORD:admin}
   flyway:
     out-of-order: true
+
+app:
+  security:
+    rate-limit:
+      # Disabled so the integration suite cannot trip the limiter.
+      enabled: false

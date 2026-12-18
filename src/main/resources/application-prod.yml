@@ -4,6 +4,8 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: ${OIDC_ISSUER_URI}
+          # Audience validation is enforced when SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES
+          # (comma-separated) is set; otherwise only the issuer is validated.
 
 app:
   cors:

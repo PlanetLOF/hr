@@ -56,6 +56,8 @@ The app defaults to `jdbc:postgresql://localhost:5433/hr_platform` (see `docker-
 | `DB_USER` / `DB_PASSWORD` | `hr` / `hr` | Database credentials |
 | `OIDC_ISSUER_URI` | – | Required in `prod` profile (e.g. Keycloak realm URL) |
 | `CORS_ALLOWED_ORIGINS` | dev: `http://localhost:3000,http://localhost:5173`; prod: none | Comma-separated browser origins allowed to call the API |
+| `RATE_LIMIT_ENABLED` / `RATE_LIMIT_REQUESTS_PER_MINUTE` | `true` / `120` | In-memory per-IP rate limit for `/api/**` (use a shared store when scaling out) |
+| `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES` | – | Optional JWT audience validation (comma-separated) in `prod` |
 | `TEST_DB_URL` / `TEST_DB_USER` / `TEST_DB_PASSWORD` | `hr_test` on localhost:5433 / `hr` / `hr` | Integration-test database |
 
 ### Dev credentials (HTTP Basic)
