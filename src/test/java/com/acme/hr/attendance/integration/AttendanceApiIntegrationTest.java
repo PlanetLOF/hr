@@ -15,9 +15,13 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -132,6 +136,35 @@ class AttendanceApiIntegrationTest {
 
         assertThat(absenceService.overlapDays(employeeId, LocalDate.of(2026, 3, 1),
                 LocalDate.of(2026, 3, 31))).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void meReportsPrincipalRolesAndEmployeeLink() throws Exception {
+        mockMvc.perform(authed(get("/api/v1/me")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("admin"))
+                .andExpect(jsonPath("$.roles", hasItem("ROLE_HR_ADMIN")))
+                .andExpect(jsonPath("$.employeeId").value(nullValue()));
+    }
+
+    @Test
+    void todayShowsLatestClockEventPerEmployee() throws Exception {
+        UUID employeeId = hireEmployee("E104");
+        ZoneId zone = ZoneId.of("Asia/Yangon");
+        LocalDate today = LocalDate.now(zone);
+        clock(employeeId, "CLOCK_IN", today.atTime(9, 0).atZone(zone).toInstant().toString());
+        clock(employeeId, "CLOCK_OUT", today.atTime(17, 0).atZone(zone).toInstant().toString());
+
+        mockMvc.perform(authed(get("/api/v1/attendance/today")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.employeeId == '%s')].status".formatted(employeeId),
+                        contains("CLOCK_OUT")));
+    }
+
+    @Test
+    void todayOverviewIsRestrictedToManagersAndAdmins() throws Exception {
+        mockMvc.perform(get("/api/v1/attendance/today").with(httpBasic("employee", "employee")))
+                .andExpect(status().isForbidden());
     }
 
     private UUID hireEmployee(String number) throws Exception {

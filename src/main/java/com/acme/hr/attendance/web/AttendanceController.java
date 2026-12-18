@@ -1,5 +1,6 @@
 package com.acme.hr.attendance.web;
 
+import com.acme.hr.attendance.domain.ClockEvent;
 import com.acme.hr.attendance.internal.AbsenceService;
 import com.acme.hr.attendance.internal.ClockEventService;
 import com.acme.hr.attendance.internal.HolidayService;
@@ -22,7 +23,9 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -103,5 +106,17 @@ public class AttendanceController {
         access.requireAccess(employeeId, authentication);
         return absenceService.forEmployee(employeeId).stream()
                 .map(AttendanceViews.AbsenceView::from).toList();
+    }
+
+    /** Who is in the office today: latest clock event per employee. */
+    @GetMapping("/today")
+    @PreAuthorize("hasAnyRole('MANAGER', 'HR_ADMIN')")
+    public List<AttendanceViews.TodayView> today() {
+        Map<UUID, ClockEvent> lastByEmployee = new LinkedHashMap<>();
+        clockEventService.today().forEach(event -> lastByEmployee.put(event.getEmployeeId(), event));
+        return lastByEmployee.values().stream()
+                .map(event -> new AttendanceViews.TodayView(event.getEmployeeId(),
+                        event.getEventType(), event.getOccurredAt()))
+                .toList();
     }
 }

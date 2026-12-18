@@ -62,4 +62,14 @@ public class ClockEventService {
                 .findByEmployeeIdAndOccurredAtGreaterThanEqualAndOccurredAtLessThanOrderByOccurredAt(
                         employeeId, start, end);
     }
+
+    /** All clock events for today (office time zone), ordered by time. */
+    @Transactional(readOnly = true)
+    public List<ClockEvent> today() {
+        LocalDate today = LocalDate.now(AttendanceTime.ZONE);
+        Instant start = today.atStartOfDay(AttendanceTime.ZONE).toInstant();
+        Instant end = today.plusDays(1).atStartOfDay(AttendanceTime.ZONE).toInstant();
+        return clockEvents
+                .findByOccurredAtGreaterThanEqualAndOccurredAtLessThanOrderByOccurredAt(start, end);
+    }
 }

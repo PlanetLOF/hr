@@ -59,6 +59,10 @@ public final class AttendanceViews {
         }
     }
 
+    /** Latest clock event of an employee today. */
+    public record TodayView(UUID employeeId, ClockEventType status, Instant lastEventAt) {
+    }
+
     public record TimesheetView(UUID id, UUID employeeId, LocalDate periodStart, LocalDate periodEnd,
                                 TimesheetStatus status, int workedMinutes, int scheduledMinutes,
                                 int overtimeMinutes, BigDecimal absenceDays, Instant submittedAt,

@@ -14,4 +14,7 @@ public interface ClockEventRepository extends JpaRepository<ClockEvent, UUID> {
 
     List<ClockEvent> findByEmployeeIdAndOccurredAtGreaterThanEqualAndOccurredAtLessThanOrderByOccurredAt(
             UUID employeeId, Instant from, Instant to);
+
+    List<ClockEvent> findByOccurredAtGreaterThanEqualAndOccurredAtLessThanOrderByOccurredAt(
+            Instant from, Instant to);
 }
