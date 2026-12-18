@@ -55,6 +55,24 @@ class CurrentEmployeeAccessTest {
                 .isInstanceOf(AccessDeniedException.class);
     }
 
+    @Test
+    void privilegedRolesAreRecognized() {
+        CurrentEmployeeAccess access = new CurrentEmployeeAccess(email -> Optional.empty());
+
+        assertThat(access.isPrivileged(auth("admin", "ROLE_HR_ADMIN"))).isTrue();
+        assertThat(access.isPrivileged(auth("manager", "ROLE_MANAGER"))).isTrue();
+        assertThat(access.isPrivileged(auth("payroll", "ROLE_PAYROLL_ADMIN"))).isTrue();
+        assertThat(access.isPrivileged(auth("employee", "ROLE_EMPLOYEE"))).isFalse();
+    }
+
+    @Test
+    void requireCurrentEmployeeFailsWhenPrincipalIsUnlinked() {
+        CurrentEmployeeAccess access = new CurrentEmployeeAccess(email -> Optional.empty());
+
+        assertThatThrownBy(() -> access.requireCurrentEmployee(auth("nobody@example.com", "ROLE_EMPLOYEE")))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
     private static TestingAuthenticationToken auth(String name, String... authorities) {
         return new TestingAuthenticationToken(name, "n/a",
                 List.of(authorities).stream().map(SimpleGrantedAuthority::new).toList());

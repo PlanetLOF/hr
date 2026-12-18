@@ -53,9 +53,10 @@ The app defaults to `jdbc:postgresql://localhost:5433/hr_platform` (see `docker-
 | Variable | Default | Purpose |
 |---|---|---|
 | `DB_URL` | `jdbc:postgresql://localhost:5433/hr_platform` | Application database |
-| `DB_USER` / `DB_PASSWORD` | `hr` / *(empty)* | Database credentials |
+| `DB_USER` / `DB_PASSWORD` | `hr` / `hr` | Database credentials |
 | `OIDC_ISSUER_URI` | – | Required in `prod` profile (e.g. Keycloak realm URL) |
-| `TEST_DB_URL` / `TEST_DB_USER` / `TEST_DB_PASSWORD` | `hr_test` on localhost | Integration-test database |
+| `CORS_ALLOWED_ORIGINS` | dev: `http://localhost:3000,http://localhost:5173`; prod: none | Comma-separated browser origins allowed to call the API |
+| `TEST_DB_URL` / `TEST_DB_USER` / `TEST_DB_PASSWORD` | `hr_test` on localhost:5433 / `hr` / `hr` | Integration-test database |
 
 ### Dev credentials (HTTP Basic)
 

@@ -4,10 +4,12 @@ import com.acme.hr.attendance.internal.AbsenceService;
 import com.acme.hr.attendance.internal.ClockEventService;
 import com.acme.hr.attendance.internal.HolidayService;
 import com.acme.hr.attendance.internal.WorkScheduleService;
+import com.acme.hr.shared.security.CurrentEmployeeAccess;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,13 +34,16 @@ public class AttendanceController {
     private final ClockEventService clockEventService;
     private final WorkScheduleService workScheduleService;
     private final AbsenceService absenceService;
+    private final CurrentEmployeeAccess access;
 
     public AttendanceController(HolidayService holidayService, ClockEventService clockEventService,
-                                WorkScheduleService workScheduleService, AbsenceService absenceService) {
+                                WorkScheduleService workScheduleService, AbsenceService absenceService,
+                                CurrentEmployeeAccess access) {
         this.holidayService = holidayService;
         this.clockEventService = clockEventService;
         this.workScheduleService = workScheduleService;
         this.absenceService = absenceService;
+        this.access = access;
     }
 
     @PostMapping("/holidays")
@@ -58,7 +63,9 @@ public class AttendanceController {
     @PostMapping("/clock-events")
     @ResponseStatus(HttpStatus.CREATED)
     public AttendanceViews.ClockEventView clock(
-            @Valid @RequestBody AttendanceRequests.RecordClockEvent request) {
+            @Valid @RequestBody AttendanceRequests.RecordClockEvent request,
+            Authentication authentication) {
+        access.requireAccess(request.employeeId(), authentication);
         return AttendanceViews.ClockEventView.from(clockEventService.record(
                 request.employeeId(), request.eventType(), request.occurredAt(), request.note()));
     }
@@ -67,7 +74,9 @@ public class AttendanceController {
     public List<AttendanceViews.ClockEventView> clockEvents(
             @RequestParam UUID employeeId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            Authentication authentication) {
+        access.requireAccess(employeeId, authentication);
         return clockEventService.list(employeeId, from, to).stream()
                 .map(AttendanceViews.ClockEventView::from).toList();
     }
@@ -81,13 +90,17 @@ public class AttendanceController {
     }
 
     @GetMapping("/schedules/{employeeId}")
-    public List<AttendanceViews.WorkScheduleView> schedules(@PathVariable UUID employeeId) {
+    public List<AttendanceViews.WorkScheduleView> schedules(@PathVariable UUID employeeId,
+                                                            Authentication authentication) {
+        access.requireAccess(employeeId, authentication);
         return workScheduleService.history(employeeId).stream()
                 .map(AttendanceViews.WorkScheduleView::from).toList();
     }
 
     @GetMapping("/absences")
-    public List<AttendanceViews.AbsenceView> absences(@RequestParam UUID employeeId) {
+    public List<AttendanceViews.AbsenceView> absences(@RequestParam UUID employeeId,
+                                                      Authentication authentication) {
+        access.requireAccess(employeeId, authentication);
         return absenceService.forEmployee(employeeId).stream()
                 .map(AttendanceViews.AbsenceView::from).toList();
     }

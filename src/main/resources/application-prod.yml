@@ -4,3 +4,8 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: ${OIDC_ISSUER_URI}
+
+app:
+  cors:
+    # No browser origin is trusted by default in production; set explicitly.
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:}

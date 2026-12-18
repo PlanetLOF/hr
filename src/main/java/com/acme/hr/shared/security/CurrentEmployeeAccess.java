@@ -26,12 +26,18 @@ public class CurrentEmployeeAccess {
         this.employees = employees;
     }
 
+    /** @return true if the caller may read data of any employee. */
+    public boolean isPrivileged(Authentication authentication) {
+        return authentication != null && authentication.isAuthenticated()
+                && hasAnyRole(authentication, Roles.HR_ADMIN, Roles.MANAGER, Roles.PAYROLL_ADMIN);
+    }
+
     /** @return true if the caller is HR admin/manager/payroll admin or the owner of employeeId. */
     public boolean canAccessEmployee(UUID employeeId, Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated()) {
             return false;
         }
-        if (hasAnyRole(authentication, Roles.HR_ADMIN, Roles.MANAGER, Roles.PAYROLL_ADMIN)) {
+        if (isPrivileged(authentication)) {
             return true;
         }
         return currentEmployeeId(authentication)
@@ -51,6 +57,13 @@ public class CurrentEmployeeAccess {
             return Optional.empty();
         }
         return employees.findEmployeeIdByEmail(authentication.getName());
+    }
+
+    /** @return the caller's employee id, or throws if the principal is not linked to an employee. */
+    public UUID requireCurrentEmployee(Authentication authentication) {
+        return currentEmployeeId(authentication)
+                .orElseThrow(() -> new AccessDeniedException(
+                        "The authenticated user is not linked to an employee record"));
     }
 
     /**
