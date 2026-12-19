@@ -20,7 +20,7 @@
     <properties>
         <java.version>25</java.version>
         <spring-modulith.version>2.2.0</spring-modulith.version>
-        <springdoc.version>3.2.1</springdoc.version>
+        <springdoc.version>3.3.0</springdoc.version>
         <!-- Override Boot-managed Tomcat 11.0.27: fixes CVE-2026-116561, CVE-2026-118028,
              CVE-2026-116830, CVE-2026-118233 (fixed upstream in 11.0.29). -->
         <tomcat.version>11.0.30</tomcat.version>
